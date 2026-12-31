@@ -1,0 +1,24 @@
+name: sync-history
+
+# 每天从主仓库拉一次 tag，把新版本归档进怀旧版仓库（只新增，不删除）
+on:
+  schedule:
+    - cron: "0 19 * * *"   # UTC 19:00 = 北京时间 03:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror tags from chattop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --bare https://github.com/yueling0712/chattop.git src.git
+          cd src.git
+          git push "https://x-access-token:${GH_TOKEN}@github.com/yueling0712/chattop-classic.git" \
+            "refs/tags/*:refs/tags/*"
