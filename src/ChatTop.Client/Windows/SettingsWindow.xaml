@@ -90,7 +90,7 @@
                                Margin="2,18,0,6" />
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <CheckBox x:Name="AutoReplyCheck" Content="不在线时自动回一句" FontSize="12.5"
+                            <CheckBox x:Name="AutoReplyCheck" Content="离开状态：有人发消息就自动回下面这句" FontSize="12.5"
                                       Foreground="{StaticResource TextBrush}" />
                             <Border Background="{StaticResource InputBrush}" BorderBrush="{StaticResource LineBrush}"
                                     BorderThickness="1" CornerRadius="9" Padding="10,8" Margin="0,10,0,0">
@@ -99,10 +99,10 @@
                                          VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                          Style="{StaticResource InputBox}" />
                             </Border>
-                            <TextBlock Text="只对单聊生效，且只是即时回执：对方那条原消息仍然不会补发。"
+                            <TextBlock Text="打开后不管你在不在电脑前都会回，关掉就是普通人；只对单聊生效，同一会话 10 分钟最多回一次。"
                                        FontSize="10.5" Foreground="{StaticResource SubTextBrush}" Margin="2,8,0,0"
                                        TextWrapping="Wrap" />
-                            <Button Content="保存自动回复" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                            <Button Content="保存离开状态" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
                                     Margin="0,8,0,0" Click="SaveAutoReply_Click" />
                         </StackPanel>
                     </Border>

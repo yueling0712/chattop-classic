@@ -126,12 +126,6 @@ public partial class RegisterWindow : Window
 
         if (!r.Ok) { Status(r.Message); return; }
 
-        if (r.RecoveryCodes is { Count: > 0 })
-        {
-            var win = new RecoveryCodesWindow(r.RecoveryCodes) { Owner = this };
-            win.ShowDialog();
-        }
-
         Result = r;
         Password = _signupPassword;
         DialogResult = true;

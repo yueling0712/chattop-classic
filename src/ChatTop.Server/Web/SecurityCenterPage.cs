@@ -121,14 +121,13 @@ public static class SecurityCenterPage
 
       <div class="card">
         <h2>更换绑定邮箱</h2>
-        <p class="hint">需要新邮箱验证码 + 一枚一次性恢复码。恢复码是注册时下发的那一组，不保存在邮箱里。</p>
+        <p class="hint">填写新邮箱后点发送，验证码会发到新邮箱。更换邮箱需要验证码 + 当前登录密码。</p>
         <div class="row">
           <div><label>新邮箱</label><input id="me-newmail" placeholder="new@outlook.com"></div>
         </div>
         <button class="ghost" onclick="sendRebind()">发送验证码到新邮箱</button>
         <div class="row">
           <div><label>新邮箱验证码</label><input id="me-newmailcode"></div>
-          <div><label>一次性恢复码</label><input id="me-recovery" placeholder="例如 A1B2-C3D4"></div>
         </div>
         <button class="primary" onclick="rebind()">确认更换</button>
         <div class="msg" id="me-mail-msg"></div>
@@ -153,7 +152,7 @@ public static class SecurityCenterPage
   <section id="tab-unfreeze" class="hidden">
     <div class="card">
       <h2>解冻账号</h2>
-      <p class="hint">解冻需要两样东西：邮箱验证码 + 注册时下发的一次性恢复码，并且必须设置新密码。冻结容易、解冻难，就是为了让盗号的拿不走你的号。</p>
+      <p class="hint">解冻需要两样东西：邮箱验证码 + 一个新密码。冻结后所有设备立即下线，解冻不会恢复旧密码。</p>
       <div class="row">
         <div><label>账号（userId）</label><input id="uf-uid" placeholder="例如 alice"></div>
         <div><label>注册邮箱</label><input id="uf-email"></div>
@@ -162,7 +161,6 @@ public static class SecurityCenterPage
       <div id="uf-box" class="hidden">
         <div class="row">
           <div><label>邮箱验证码</label><input id="uf-code"></div>
-          <div><label>一次性恢复码</label><input id="uf-recovery" placeholder="例如 A1B2-C3D4"></div>
         </div>
         <div class="row"><div><label>新密码（至少 8 位）</label><input id="uf-newpwd" type="password"></div></div>
         <button class="primary" onclick="ufVerify()">解冻并设置新密码</button>
@@ -287,8 +285,7 @@ async function rebind(){
   const r = await act("rebindEmail", {
     newEmail: $("me-newmail").value.trim(),
     ticketId: rebindTicket,
-    newEmailCode: $("me-newmailcode").value.trim(),
-    recoveryCode: $("me-recovery").value.trim()
+    newEmailCode: $("me-newmailcode").value.trim()
   });
   show("me-mail-msg", r.message, r.ok);
 }
@@ -315,7 +312,6 @@ async function ufVerify(){
   const r = await api("/api/security/unfreeze/verify", {
     ticketId: window.__ufTicket,
     code: $("uf-code").value.trim(),
-    recoveryCode: $("uf-recovery").value.trim(),
     newPassword: $("uf-newpwd").value
   });
   show("uf-msg", r.message, r.ok);

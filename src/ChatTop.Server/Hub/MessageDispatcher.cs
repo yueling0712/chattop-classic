@@ -127,10 +127,9 @@ public class MessageDispatcher
                 var json = msg.ToJson();
                 var delivered = await _hub.SendToUserAsync(msg.To, json);
                 if (delivered == 0)
-                {
                     await QueueOfflineAsync(msg.To, json);
-                    await TryAutoReplyAsync(conn, msg);
-                }
+                // 自动回复看的是对方有没有开「离开状态」，跟他在不在线无关
+                await TryAutoReplyAsync(conn, msg);
                 break;
             }
             case MsgType.GroupChat:
@@ -347,13 +346,13 @@ public class MessageDispatcher
         }
     }
 
-    /// <summary>单聊目标不在线：先离线暂存，再读账号表 auto_reply 回一条即时回执。</summary>
+    /// <summary>对方开着「离开状态」就替他回一句；同一会话 10 分钟只回一次，避免刷屏。</summary>
     private async Task TryAutoReplyAsync(IConn conn, ChatMessage original)
     {
         if (original.To is null) return;
         var key = $"{conn.UserId}|{original.To}";
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (AutoReplyGate.TryGetValue(key, out var last) && now - last < 30_000) return;
+        if (AutoReplyGate.TryGetValue(key, out var last) && now - last < 600_000) return;
 
         var target = await _store.GetAccountAsync(original.To);
         if (target is null || !target.AutoReplyEnabled || string.IsNullOrWhiteSpace(target.AutoReplyText)) return;

@@ -14,7 +14,7 @@ public class Account
     public string Avatar { get; set; } = "";
     public bool AutoReplyEnabled { get; set; }
     public string AutoReplyText { get; set; } = "";
-    /// <summary>一次性恢复码的哈希（注册时下发，明文只显示一次）。</summary>
+    /// <summary>历史遗留：旧版一次性恢复码哈希，现已不再下发也不再校验。</summary>
     public List<string> RecoveryHashes { get; set; } = new();
     /// <summary>踢下线/冻结时自增，旧 token 立刻失效。</summary>
     public int TokenVersion { get; set; } = 1;

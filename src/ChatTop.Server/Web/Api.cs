@@ -117,15 +117,6 @@ public static class Api
             account.Status = "active";
             account.TokenVersion = 1;
 
-            var recoveryCodes = new List<string>();
-            account.RecoveryHashes = new List<string>();
-            for (var i = 0; i < 8; i++)
-            {
-                var code = Crypto.RandomRecoveryCode();
-                recoveryCodes.Add(code);
-                account.RecoveryHashes.Add(Crypto.Hmac(cfg.Secret, $"{account.UserId}|recovery|{code}"));
-            }
-
             await store.UpdateAccountAsync(account);
 
             var deviceId = string.IsNullOrWhiteSpace(req.DeviceId) ? ChatMessage.NewId() : req.DeviceId;
@@ -139,7 +130,7 @@ public static class Api
                 LastIp = Ip(ctx)
             });
 
-            await AddEvent(store, account.UserId, "注册成功", $"邮箱 {TicketService.Mask(account.Email)}，下发 8 枚恢复码");
+            await AddEvent(store, account.UserId, "注册成功", $"邮箱 {TicketService.Mask(account.Email)}");
 
             log.LogInformation("新账号激活：{User}", account.UserId);
             return Ok(new ApiResult
@@ -147,7 +138,6 @@ public static class Api
                 Ok = true,
                 Token = tokens.IssueWs(account.UserId, deviceId, account.TokenVersion),
                 Account = account.ToDto(),
-                RecoveryCodes = recoveryCodes,
                 Message = "注册成功"
             });
         });
@@ -360,7 +350,7 @@ public static class Api
             _ = mail.SendAsync(account.Email,
                 "【chattop】账号已被冻结",
                 "你的 chattop 账号已被紧急冻结",
-                "你的账号刚刚被发起紧急冻结，所有设备已下线。若这是你本人操作，请在安全中心完成解冻（需要邮箱验证码 + 一次性恢复码 + 设置新密码）。若不是你本人操作，说明有人可能盯上了你的账号，请尽快通过安全中心解冻并修改密码。",
+                "你的账号刚刚被发起紧急冻结，所有设备已下线。若这是你本人操作，请在安全中心完成解冻（需要邮箱验证码 + 设置新密码）。若不是你本人操作，说明有人可能盯上了你的账号，请尽快通过安全中心解冻并修改密码。",
                 "—", cfg.CodeMinutes);
 
             return Ok(new ApiResult { Ok = true, Message = "账号已冻结，盗号者已被踢下线" });
@@ -384,7 +374,7 @@ public static class Api
             await store.UpdateAccountAsync(account);
             await hub.KickAsync(account.UserId, "frozen");
             await AddEvent(store, account.UserId, "邮件一键冻结", "从告警邮件中的一键冻结链接发起");
-            return Results.Content(QuickFreezePage("账号已冻结", "所有设备已被踢下线。解冻需要邮箱验证码 + 一次性恢复码，并设置新密码。", true), "text/html; charset=utf-8");
+            return Results.Content(QuickFreezePage("账号已冻结", "所有设备已被踢下线。解冻需要邮箱验证码，并设置新密码。", true), "text/html; charset=utf-8");
         });
 
         // ---------- 解冻 ----------
@@ -413,7 +403,6 @@ public static class Api
             if (account.Status != "frozen") return Fail("该账号当前不需要解冻");
             if ((req.NewPassword ?? "").Length < 8) return Fail("新密码至少 8 位");
             if (Crypto.VerifyPassword(req.NewPassword!, account.PwdHash)) return Fail("新密码不能与旧密码相同");
-            if (!TryConsumeRecovery(account, req.RecoveryCode, cfg.Secret)) return Fail("恢复码不正确或已使用");
 
             account.PwdHash = Crypto.HashPassword(req.NewPassword!);
             account.Status = "active";
@@ -421,7 +410,7 @@ public static class Api
             await store.UpdateAccountAsync(account);
             await hub.KickAsync(account.UserId, "unfrozen");
 
-            await AddEvent(store, account.UserId, "解除冻结", $"双因子通过，恢复码已作废一枚，IP {Ip(ctx)}");
+            await AddEvent(store, account.UserId, "解除冻结", $"邮箱验证码通过，IP {Ip(ctx)}");
             return Ok(new ApiResult { Ok = true, Message = "账号已解冻，请用新密码重新登录" });
         });
 
@@ -515,7 +504,7 @@ public static class Api
                 }
                 case "unfreeze":
                 {
-                    return Fail("解冻需要恢复码，请使用安全中心的解冻入口");
+                    return Fail("请在下方「解冻账号」入口用邮箱验证码解冻");
                 }
                 case "delete":
                 {
@@ -534,7 +523,6 @@ public static class Api
                     if (!ok || ticket is null) return Fail(message);
                     if (!string.Equals(ticket.UserId, account.UserId, StringComparison.OrdinalIgnoreCase)) return Fail("票据与账号不匹配");
                     if (!string.Equals(ticket.Target, newEmail, StringComparison.OrdinalIgnoreCase)) return Fail("新邮箱与申请时不一致");
-                    if (!TryConsumeRecovery(account, req.RecoveryCode, cfg.Secret)) return Fail("恢复码不正确或已使用");
 
                     var oldEmail = account.Email;
                     account.Email = newEmail;
@@ -621,18 +609,6 @@ public static class Api
             Detail = detail,
             CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
         });
-    }
-
-    /// <summary>核验并作废一枚恢复码。</summary>
-    private static bool TryConsumeRecovery(Account account, string? code, string secret)
-    {
-        var v = (code ?? "").Trim().ToUpperInvariant();
-        if (v.Length == 0) return false;
-        var hash = Crypto.Hmac(secret, $"{account.UserId}|recovery|{v}");
-        var hit = account.RecoveryHashes.FirstOrDefault(h => Crypto.FixedEquals(h, hash));
-        if (hit is null) return false;
-        account.RecoveryHashes.Remove(hit);
-        return true;
     }
 
     private static string QuickFreezePage(string title, string message, bool success) => $$"""

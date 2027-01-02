@@ -188,7 +188,7 @@ public partial class SettingsWindow : Window
         var enabled = AutoReplyCheck.IsChecked == true;
         var text = AutoReplyBox.Text.Trim();
 
-        if (enabled && text.Length == 0) { Tip("开启自动回复需要填写内容", false); return; }
+        if (enabled && text.Length == 0) { Tip("开启离开状态需要填写回复内容", false); return; }
 
         var r = await Session.Api.PostAsync("/api/account/autoreply", new AutoReplyRequest
         {
@@ -210,7 +210,7 @@ public partial class SettingsWindow : Window
                 Session.Me.AutoReplyEnabled = enabled;
                 Session.Me.AutoReplyText = text;
             }
-            Tip("自动回复已保存到云端账号");
+            Tip(enabled ? "已进入离开状态，有人发消息会自动回这句" : "已恢复普通状态，不再自动回复");
         }
         else
         {

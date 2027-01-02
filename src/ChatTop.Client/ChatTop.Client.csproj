@@ -12,8 +12,8 @@
     <RootNamespace>ChatTop.Client</RootNamespace>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
-    <Version>1.1.2</Version>
-    <FileVersion>1.1.2.0</FileVersion>
+    <Version>1.1.3</Version>
+    <FileVersion>1.1.3.0</FileVersion>
     <ApplicationIcon>assets\app.ico</ApplicationIcon>
     <Product>chattop</Product>
     <AssemblyTitle>chattop</AssemblyTitle>

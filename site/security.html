@@ -89,7 +89,7 @@ footer{padding:34px 0;color:var(--sub);font-size:12px;text-align:center}
 
 <div class="panel" id="p-unfreeze">
   <h2>解冻账号</h2>
-  <p class="sub">两步：先发验证码到注册邮箱，再填验证码 + 一枚恢复码，同时设新密码（不能与旧密码相同）。</p>
+  <p class="sub">两步：先发验证码到注册邮箱，再填验证码并设一个新密码（不能与旧密码相同）。</p>
   <div class="row">
     <div class="field"><label>账号</label><input id="u-user" autocomplete="off"></div>
     <div class="field"><label>注册邮箱</label><input id="u-mail" autocomplete="off"></div>
@@ -100,7 +100,6 @@ footer{padding:34px 0;color:var(--sub);font-size:12px;text-align:center}
     <h3>第二步</h3>
     <div class="row">
       <div class="field"><label>邮件验证码</label><input id="u-code" inputmode="numeric"></div>
-      <div class="field"><label>恢复码（注册时存的那 8 枚之一）</label><input id="u-rc" autocomplete="off"></div>
     </div>
     <div class="field"><label>新密码（至少 8 位）</label><input id="u-pwd" type="password"></div>
     <button id="u-go">解冻并设新密码</button>
@@ -152,7 +151,6 @@ footer{padding:34px 0;color:var(--sub);font-size:12px;text-align:center}
       </div>
       <div class="row" style="margin-top:12px;align-items:end">
         <div class="field" style="margin:0"><label>新邮箱验证码</label><input id="a-ncode" inputmode="numeric"></div>
-        <div class="field" style="margin:0"><label>恢复码</label><input id="a-rc" autocomplete="off"></div>
         <div class="field" style="margin:0"><label>&nbsp;</label><button id="a-bindgo">确认换绑</button></div>
       </div>
     </div>
@@ -263,12 +261,12 @@ $('#u-send').onclick=function(){
 };
 $('#u-go').onclick=function(){
   var el=$('#u-msg2');msg(el,'');
-  var code=$('#u-code').value.trim(),rc=$('#u-rc').value.trim(),pwd=$('#u-pwd').value;
-  if(!code||!rc||!pwd)return msg(el,'三栏都要填','err');
+  var code=$('#u-code').value.trim(),pwd=$('#u-pwd').value;
+  if(!code||!pwd)return msg(el,'验证码和新密码都要填','err');
   if(pwd.length<8)return msg(el,'新密码至少 8 位','err');
   busy(this,true);
-  api('/api/security/unfreeze/verify',{ticketId:cur.ticket,code:code,recoveryCode:rc,newPassword:pwd})
-    .then(function(){msg(el,'解冻成功，用新密码回去吧。这枚恢复码已作废。','ok')})
+  api('/api/security/unfreeze/verify',{ticketId:cur.ticket,code:code,newPassword:pwd})
+    .then(function(){msg(el,'解冻成功，用新密码回去吧。','ok')})
     .catch(function(e){fail(el,e)})
     .then(function(){busy($('#u-go'),false)});
 };
@@ -362,10 +360,10 @@ $('#a-sendcode').onclick=function(){
     .catch(function(e){fail($('#m-action-msg'),e)});
 };
 $('#a-bindgo').onclick=function(){
-  var code=$('#a-ncode').value.trim(),rc=$('#a-rc').value.trim();
+  var code=$('#a-ncode').value.trim();
   if(!cur.rebind)return msg($('#m-action-msg'),'先点「发验证码到新邮箱」','err');
-  if(!code||!rc)return msg($('#m-action-msg'),'验证码和恢复码都要填','err');
-  action({action:'rebindEmail',newEmail:$('#a-newmail').value.trim(),newEmailCode:code,recoveryCode:rc,ticketId:cur.rebind},'新邮箱已生效，用新邮箱才能登录。');
+  if(!code)return msg($('#m-action-msg'),'验证码要填','err');
+  action({action:'rebindEmail',newEmail:$('#a-newmail').value.trim(),newEmailCode:code,ticketId:cur.rebind},'新邮箱已生效，用新邮箱才能登录。');
 };
 </script>
 </body>
