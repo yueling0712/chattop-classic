@@ -79,10 +79,11 @@ jobs:
     needs: [ build ]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          merge-multiple: false
 
       - name: 整理文件名与发布说明
         run: |
@@ -104,7 +105,7 @@ jobs:
             echo
             echo "- \`chattop-$VER-win64.exe\`：自包含单文件，双击即用，免装 .NET"
             echo "- \`chattop-$VER-win64-framework.exe\`：依赖框架版，需 .NET 8 桌面运行时"
-            if [ -f "chattop-$VER-setup.exe" ]; then echo "- \`chattop-$VER-setup.exe\`（如果存在）：带向导的安装包"; fi
+            if [ -f "chattop-$VER-setup.exe" ]; then echo "- \`chattop-$VER-setup.exe\`：带向导的安装包"; fi
             echo
             echo "安装包由该 tag 的源码重新构建，未做代码签名。"
           } > release-notes.md
@@ -116,6 +117,6 @@ jobs:
         run: |
           set -e
           V="${{ inputs.tag }}"
-          gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --title "chattop ${V#v}（历史版本）" --notes-file release-notes.md
-          gh release upload "$V" $(ls *.exe) --clobber
-          gh release edit "$V" --title "chattop ${V#v}（历史版本）" --notes-file release-notes.md
+          gh release view "$V" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$V" --repo "${{ github.repository }}" --title "chattop ${V#v}（历史版本）" --notes-file release-notes.md
+          gh release upload "$V" --repo "${{ github.repository }}" $(ls *.exe) --clobber
+          gh release edit "$V" --repo "${{ github.repository }}" --title "chattop ${V#v}（历史版本）" --notes-file release-notes.md
